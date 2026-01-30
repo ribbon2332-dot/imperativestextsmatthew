@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Steps - Interactive Learning</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- React & ReactDOM (UMD) -->
+  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel (to compile JSX in browser) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            dark: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#020617',
+            },
+            primary: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            neon: {
+              purple: '#c084fc',
+              blue: '#60a5fa',
+              pink: '#f472b6',
+            }
+          },
+          animation: {
+            'blob': 'blob 7s infinite',
+          },
+          keyframes: {
+            blob: {
+              '0%': { transform: 'translate(0px, 0px) scale(1)' },
+              '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+              '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+              '100%': { transform: 'translate(0px, 0px) scale(1)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    .glass-panel {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .glass-panel-active {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 15px rgba(14, 165, 233, 0.2);
+    }
+  </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.4",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "lucide-react": "https://esm.sh/lucide-react@^0.563.0"
+  }
+}
+</script>
+</head>
+<body class="bg-dark-900 text-slate-100 min-h-screen overflow-x-hidden selection:bg-primary-500 selection:text-white">
+  
+  <!-- Background Effects -->
+  <div class="fixed inset-0 -z-10">
+    <div class="absolute top-0 -left-4 w-72 h-72 bg-neon-purple rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+    <div class="absolute top-0 -right-4 w-72 h-72 bg-neon-blue rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+    <div class="absolute -bottom-8 left-20 w-72 h-72 bg-neon-pink rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
+  </div>
+
+  <div id="root"></div>
+
+  <!-- Main Application Script -->
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- Icons (Inline SVG) ---
+    const Icon = ({ path, size = 24, className = "" }) => (
+      <svg 
+        xmlns="http://www.w3.org/2000/svg" 
+        width={size} 
+        height={size} 
+        viewBox="0 0 24 24" 
+        fill="none" 
+        stroke="currentColor" 
+        strokeWidth="2" 
+        strokeLinecap="round" 
+        strokeLinejoin="round" 
+        className={className}
+      >
+        {path}
+      </svg>
+    );
+
+    const BookOpen = (props) => <Icon {...props} path={<><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></>} />;
+    const Volume2 = (props) => <Icon {...props} path={<><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></>} />;
+    const CheckCircle2 = (props) => <Icon {...props} path={<><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></>} />;
+    const XCircle = (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></>} />;
+    const RotateCcw = (props) => <Icon {...props} path={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>} />;
+    const Save = (props) => <Icon {...props} path={<><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></>} />;
+    const ChevronLeft = (props) => <Icon {...props} path={<path d="m15 18-6-6 6-6"/>} />;
+
+    // --- Content Data ---
+    const QuestionType = {
+      TrueFalse: 'true_false',
+      MultipleChoice: 'multiple_choice',
+      FillBlank: 'fill_blank',
+      Matching: 'matching',
+      Ordering: 'ordering',
+      SentenceBuilder: 'sentence_builder'
+    };
+
+    const LESSONS = [
+      {
+        id: 'lesson-1',
+        title: 'Text 1: At School',
+        text: 'I go to school. My friend says "Come here!" I come. We sit down. The teacher says "Stand up!" We stand up. She says "Look at the board!" We look.',
+        sections: [
+          {
+            id: 'l1-s1',
+            title: 'Task 1: True or False',
+            questions: [
+              { id: 'l1-q1', type: QuestionType.TrueFalse, prompt: 'I go to the park.', correctAnswer: 'False' },
+              { id: 'l1-q2', type: QuestionType.TrueFalse, prompt: 'My friend says "Come here!"', correctAnswer: 'True' },
+              { id: 'l1-q3', type: QuestionType.TrueFalse, prompt: 'The teacher says "Sit down!"', correctAnswer: 'False' },
+              { id: 'l1-q4', type: QuestionType.TrueFalse, prompt: 'We look at the board.', correctAnswer: 'True' },
+            ]
+          },
+          {
+            id: 'l1-s2',
+            title: 'Task 2: Choose the correct answer',
+            questions: [
+              { id: 'l1-q5', type: QuestionType.MultipleChoice, prompt: 'Where do I go?', options: ['to the park', 'to school', 'home'], correctAnswer: 'to school' },
+              { id: 'l1-q6', type: QuestionType.MultipleChoice, prompt: 'What does my friend say?', options: ['"Go away!"', '"Stand up!"', '"Come here!"'], correctAnswer: '"Come here!"' },
+              { id: 'l1-q7', type: QuestionType.MultipleChoice, prompt: 'What does the teacher say?', options: ['"Sit down!"', '"Stand up!"', '"Go home!"'], correctAnswer: '"Stand up!"' },
+              { id: 'l1-q8', type: QuestionType.MultipleChoice, prompt: 'What do we look at?', options: ['the door', 'the board', 'the window'], correctAnswer: 'the board' },
+            ]
+          },
+          {
+            id: 'l1-s3',
+            title: 'Task 3: Fill in the missing word',
+            questions: [
+              { id: 'l1-q9', type: QuestionType.FillBlank, prompt: 'I go to _______.', wordBank: ['school', 'here', 'down', 'up', 'board'], correctAnswer: 'school' },
+              { id: 'l1-q10', type: QuestionType.FillBlank, prompt: 'My friend says "Come _______!"', wordBank: ['school', 'here', 'down', 'up', 'board'], correctAnswer: 'here' },
+              { id: 'l1-q11', type: QuestionType.FillBlank, prompt: 'We sit _______.', wordBank: ['school', 'here', 'down', 'up', 'board'], correctAnswer: 'down' },
+              { id: 'l1-q12', type: QuestionType.FillBlank, prompt: 'The teacher says "Stand _______!"', wordBank: ['school', 'here', 'down', 'up', 'board'], correctAnswer: 'up' },
+              { id: 'l1-q13', type: QuestionType.FillBlank, prompt: 'She says "Look at the _______!"', wordBank: ['school', 'here', 'down', 'up', 'board'], correctAnswer: 'board' },
+            ]
+          },
+          {
+            id: 'l1-s4',
+            title: 'Task 4: Match question and answer',
+            questions: [
+              { id: 'l1-q14', type: QuestionType.Matching, prompt: 'Where do you go?', correctAnswer: 'I go to school.' },
+              { id: 'l1-q15', type: QuestionType.Matching, prompt: 'What does your friend say?', correctAnswer: 'He says "Come here!"' },
+              { id: 'l1-q16', type: QuestionType.Matching, prompt: 'What does the teacher say first?', correctAnswer: 'She says "Stand up!"' },
+              { id: 'l1-q17', type: QuestionType.Matching, prompt: 'What do you look at?', correctAnswer: 'I look at the board.' },
+            ]
+          },
+          {
+            id: 'l1-s5',
+            title: 'Task 5: Put sentences in order',
+            questions: [
+              { 
+                id: 'l1-q18', 
+                type: QuestionType.Ordering, 
+                prompt: 'Arrange the story:', 
+                orderingItems: ['We look at the board.', 'I go to school.', 'The teacher says "Stand up!"', 'My friend says "Come here!"', 'We sit down.'], 
+                correctAnswer: ['I go to school.', 'My friend says "Come here!"', 'We sit down.', 'The teacher says "Stand up!"', 'We look at the board.'] 
+              },
+            ]
+          },
+          {
+            id: 'l1-s6',
+            title: 'Task 6: Build the sentence (Translation)',
+            questions: [
+              { id: 'l1-q19', type: QuestionType.SentenceBuilder, prompt: 'Я иду в школу.', correctAnswer: 'I go to school.' },
+              { id: 'l1-q20', type: QuestionType.SentenceBuilder, prompt: 'Мой друг говорит "Подойди сюда!"', correctAnswer: 'My friend says "Come here!"' },
+              { id: 'l1-q21', type: QuestionType.SentenceBuilder, prompt: 'Мы садимся.', correctAnswer: 'We sit down.' },
+              { id: 'l1-q22', type: QuestionType.SentenceBuilder, prompt: 'Учитель говорит "Встаньте!"', correctAnswer: 'The teacher says "Stand up!"' },
+              { id: 'l1-q23', type: QuestionType.SentenceBuilder, prompt: 'Посмотрите на доску!', correctAnswer: 'Look at the board!' },
+            ]
+          }
+        ]
+      },
+      {
+        id: 'lesson-2',
+        title: 'Text 2: My Cat',
+        text: 'I want to show you my cat. Come here! Look at it! Can you take it? Yes, take it! Put it down. Give it to me. Thanks!',
+        sections: [
+          {
+            id: 'l2-s1',
+            title: 'Task 1: True or False',
+            questions: [
+              { id: 'l2-q1', type: QuestionType.TrueFalse, prompt: 'I want to show you my dog.', correctAnswer: 'False' },
+              { id: 'l2-q2', type: QuestionType.TrueFalse, prompt: 'I say "Take it!"', correctAnswer: 'True' },
+              { id: 'l2-q3', type: QuestionType.TrueFalse, prompt: 'I say "Put it up."', correctAnswer: 'False' },
+              { id: 'l2-q4', type: QuestionType.TrueFalse, prompt: 'I say "Thanks!" in the end.', correctAnswer: 'True' },
+            ]
+          },
+          {
+            id: 'l2-s2',
+            title: 'Task 2: Choose the correct answer',
+            questions: [
+              { id: 'l2-q5', type: QuestionType.MultipleChoice, prompt: 'What do I want to show?', options: ['my dog', 'my cat', 'my bird'], correctAnswer: 'my cat' },
+              { id: 'l2-q6', type: QuestionType.MultipleChoice, prompt: 'What do I say after "Take it"?', options: ['"Stand up!"', '"Put it down!"', '"Go home!"'], correctAnswer: '"Put it down!"' },
+              { id: 'l2-q7', type: QuestionType.MultipleChoice, prompt: 'What do I say in the end?', options: ['"Bye!"', '"Thanks!"', '"Hello!"'], correctAnswer: '"Thanks!"' },
+            ]
+          },
+          {
+            id: 'l2-s3',
+            title: 'Task 3: Fill in the missing word',
+            questions: [
+              { id: 'l2-q8', type: QuestionType.FillBlank, prompt: 'I want to _______ you my cat.', wordBank: ['show', 'here', 'at', 'take', 'down', 'Give', 'me'], correctAnswer: 'show' },
+              { id: 'l2-q9', type: QuestionType.FillBlank, prompt: 'Come _______!', wordBank: ['show', 'here', 'at', 'take', 'down', 'Give', 'me'], correctAnswer: 'here' },
+              { id: 'l2-q10', type: QuestionType.FillBlank, prompt: 'Look _______ it!', wordBank: ['show', 'here', 'at', 'take', 'down', 'Give', 'me'], correctAnswer: 'at' },
+              { id: 'l2-q11', type: QuestionType.FillBlank, prompt: 'Can you _______ it?', wordBank: ['show', 'here', 'at', 'take', 'down', 'Give', 'me'], correctAnswer: 'take' },
+              { id: 'l2-q12', type: QuestionType.FillBlank, prompt: 'Put it _______.', wordBank: ['show', 'here', 'at', 'take', 'down', 'Give', 'me'], correctAnswer: 'down' },
+              { id: 'l2-q13', type: QuestionType.FillBlank, prompt: '_______ it to me.', wordBank: ['show', 'here', 'at', 'take', 'down', 'Give', 'me'], correctAnswer: 'Give' },
+            ]
+          },
+          {
+            id: 'l2-s4',
+            title: 'Task 4: Match question and answer',
+            questions: [
+              { id: 'l2-q14', type: QuestionType.Matching, prompt: 'What do you want to show?', correctAnswer: 'I want to show my cat.' },
+              { id: 'l2-q15', type: QuestionType.Matching, prompt: 'What do you say in the end?', correctAnswer: 'I say "Thanks!"' },
+            ]
+          },
+          {
+            id: 'l2-s5',
+            title: 'Task 5: Order the story',
+            questions: [
+              { 
+                id: 'l2-q16', 
+                type: QuestionType.Ordering, 
+                prompt: 'Arrange the story:', 
+                orderingItems: ['Give it to me.', 'I want to show you my cat.', 'Put it down.', 'Come here!', 'Take it!', 'Thanks!'], 
+                correctAnswer: ['I want to show you my cat.', 'Come here!', 'Take it!', 'Put it down.', 'Give it to me.', 'Thanks!'] 
+              },
+            ]
+          },
+          {
+            id: 'l2-s6',
+            title: 'Task 6: Build the sentence (Translation)',
+            questions: [
+              { id: 'l2-q17', type: QuestionType.SentenceBuilder, prompt: 'Я хочу показать тебе мою кошку.', correctAnswer: 'I want to show you my cat.' },
+              { id: 'l2-q18', type: QuestionType.SentenceBuilder, prompt: 'Подойди сюда!', correctAnswer: 'Come here!' },
+              { id: 'l2-q19', type: QuestionType.SentenceBuilder, prompt: 'Посмотри на неё!', correctAnswer: 'Look at it!' },
+              { id: 'l2-q20', type: QuestionType.SentenceBuilder, prompt: 'Возьми её!', correctAnswer: 'Take it!' },
+              { id: 'l2-q21', type: QuestionType.SentenceBuilder, prompt: 'Положи её.', correctAnswer: 'Put it down.' },
+              { id: 'l2-q22', type: QuestionType.SentenceBuilder, prompt: 'Дай её мне.', correctAnswer: 'Give it to me.' },
+            ]
+          }
+        ]
+      },
+      {
+        id: 'lesson-3',
+        title: 'Text 3: In the Park',
+        text: 'Let\'s go to the park! I want to take my ball. You can come with me. We can sit on the grass. Look at the birds! I can say "Hello" to them!',
+        sections: [
+          {
+            id: 'l3-s1',
+            title: 'Task 1: True or False',
+            questions: [
+              { id: 'l3-q1', type: QuestionType.TrueFalse, prompt: 'We go to school.', correctAnswer: 'False' },
+              { id: 'l3-q2', type: QuestionType.TrueFalse, prompt: 'I want to take my ball.', correctAnswer: 'True' },
+              { id: 'l3-q3', type: QuestionType.TrueFalse, prompt: 'We can sit on the chair.', correctAnswer: 'False' },
+              { id: 'l3-q4', type: QuestionType.TrueFalse, prompt: 'I can say "Hello" to the birds.', correctAnswer: 'True' },
+            ]
+          },
+          {
+            id: 'l3-s2',
+            title: 'Task 2: Choose the correct answer',
+            questions: [
+              { id: 'l3-q5', type: QuestionType.MultipleChoice, prompt: 'Where do we go?', options: ['to school', 'to the park', 'home'], correctAnswer: 'to the park' },
+              { id: 'l3-q6', type: QuestionType.MultipleChoice, prompt: 'What do I want to take?', options: ['my bag', 'my book', 'my ball'], correctAnswer: 'my ball' },
+              { id: 'l3-q7', type: QuestionType.MultipleChoice, prompt: 'Where can we sit?', options: ['on the chair', 'on the grass', 'on the table'], correctAnswer: 'on the grass' },
+              { id: 'l3-q8', type: QuestionType.MultipleChoice, prompt: 'What can I say to the birds?', options: ['"Bye!"', '"Thanks!"', '"Hello!"'], correctAnswer: '"Hello!"' },
+            ]
+          },
+          {
+            id: 'l3-s3',
+            title: 'Task 3: Fill in the missing word',
+            questions: [
+              { id: 'l3-q9', type: QuestionType.FillBlank, prompt: 'Let\'s go to the _______!', wordBank: ['park', 'ball', 'come', 'grass', 'birds', 'say'], correctAnswer: 'park' },
+              { id: 'l3-q10', type: QuestionType.FillBlank, prompt: 'I want to take my _______.', wordBank: ['park', 'ball', 'come', 'grass', 'birds', 'say'], correctAnswer: 'ball' },
+              { id: 'l3-q11', type: QuestionType.FillBlank, prompt: 'You can _______ with me.', wordBank: ['park', 'ball', 'come', 'grass', 'birds', 'say'], correctAnswer: 'come' },
+              { id: 'l3-q12', type: QuestionType.FillBlank, prompt: 'We can sit on the _______.', wordBank: ['park', 'ball', 'come', 'grass', 'birds', 'say'], correctAnswer: 'grass' },
+              { id: 'l3-q13', type: QuestionType.FillBlank, prompt: 'Look at the _______!', wordBank: ['park', 'ball', 'come', 'grass', 'birds', 'say'], correctAnswer: 'birds' },
+              { id: 'l3-q14', type: QuestionType.FillBlank, prompt: 'I can _______ "Hello" to them!', wordBank: ['park', 'ball', 'come', 'grass', 'birds', 'say'], correctAnswer: 'say' },
+            ]
+          },
+          {
+            id: 'l3-s4',
+            title: 'Task 4: Match question and answer',
+            questions: [
+              { id: 'l3-q15', type: QuestionType.Matching, prompt: 'Where do you want to go?', correctAnswer: 'I want to go to the park.' },
+              { id: 'l3-q16', type: QuestionType.Matching, prompt: 'What do you want to take?', correctAnswer: 'I want to take my ball.' },
+              { id: 'l3-q17', type: QuestionType.Matching, prompt: 'Where can you sit?', correctAnswer: 'I can sit on the grass.' },
+              { id: 'l3-q18', type: QuestionType.Matching, prompt: 'What can you say to the birds?', correctAnswer: 'I can say "Hello".' },
+            ]
+          },
+          {
+            id: 'l3-s5',
+            title: 'Task 5: Order the story',
+            questions: [
+              { 
+                id: 'l3-q19', 
+                type: QuestionType.Ordering, 
+                prompt: 'Arrange the story:', 
+                orderingItems: ['I can say "Hello" to them!', 'Let\'s go to the park!', 'We can sit on the grass.', 'I want to take my ball.', 'Look at the birds!', 'You can come with me.'], 
+                correctAnswer: ['Let\'s go to the park!', 'I want to take my ball.', 'You can come with me.', 'We can sit on the grass.', 'Look at the birds!', 'I can say "Hello" to them!'] 
+              },
+            ]
+          },
+          {
+            id: 'l3-s6',
+            title: 'Task 6: Build the sentence (Translation)',
+            questions: [
+              { id: 'l3-q20', type: QuestionType.SentenceBuilder, prompt: 'Пойдём в парк!', correctAnswer: 'Let\'s go to the park!' },
+              { id: 'l3-q21', type: QuestionType.SentenceBuilder, prompt: 'Я хочу взять мой мяч.', correctAnswer: 'I want to take my ball.' },
+              { id: 'l3-q22', type: QuestionType.SentenceBuilder, prompt: 'Ты можешь пойти со мной.', correctAnswer: 'You can come with me.' },
+              { id: 'l3-q23', type: QuestionType.SentenceBuilder, prompt: 'Мы можем сидеть на траве.', correctAnswer: 'We can sit on the grass.' },
+              { id: 'l3-q24', type: QuestionType.SentenceBuilder, prompt: 'Посмотри на птиц!', correctAnswer: 'Look at the birds!' },
+              { id: 'l3-q25', type: QuestionType.SentenceBuilder, prompt: 'Я могу сказать им "Привет"!', correctAnswer: 'I can say "Hello" to them!' },
+            ]
+          }
+        ]
+      },
+      {
+        id: 'lesson-4',
+        title: 'Text 4: At Home',
+        text: 'My mother says "Go to your room!" I go. She says "Put your bag here!" I put it. She says "Sit down!" I sit down. I want to show her my book. I say "Look!" She looks.',
+        sections: [
+          {
+            id: 'l4-s1',
+            title: 'Task 1: True or False',
+            questions: [
+              { id: 'l4-q1', type: QuestionType.TrueFalse, prompt: 'My father says "Go to your room!"', correctAnswer: 'False' },
+              { id: 'l4-q2', type: QuestionType.TrueFalse, prompt: 'I put my bag here.', correctAnswer: 'True' },
+              { id: 'l4-q3', type: QuestionType.TrueFalse, prompt: 'I want to show her my cat.', correctAnswer: 'False' },
+              { id: 'l4-q4', type: QuestionType.TrueFalse, prompt: 'She looks at my book.', correctAnswer: 'True' },
+            ]
+          },
+          {
+            id: 'l4-s2',
+            title: 'Task 2: Choose the correct answer',
+            questions: [
+              { id: 'l4-q5', type: QuestionType.MultipleChoice, prompt: 'Who says "Go to your room"?', options: ['my father', 'my mother', 'my teacher'], correctAnswer: 'my mother' },
+              { id: 'l4-q6', type: QuestionType.MultipleChoice, prompt: 'What do I put?', options: ['my book', 'my ball', 'my bag'], correctAnswer: 'my bag' },
+              { id: 'l4-q7', type: QuestionType.MultipleChoice, prompt: 'What do I want to show her?', options: ['my cat', 'my book', 'my bag'], correctAnswer: 'my book' },
+              { id: 'l4-q8', type: QuestionType.MultipleChoice, prompt: 'What do I say?', options: ['"Come!"', '"Look!"', '"Take!"'], correctAnswer: '"Look!"' },
+            ]
+          },
+          {
+            id: 'l4-s3',
+            title: 'Task 3: Fill in the missing word',
+            questions: [
+              { id: 'l4-q9', type: QuestionType.FillBlank, prompt: 'My mother says "Go to your _______!"', wordBank: ['room', 'bag', 'down', 'show', 'book', 'looks'], correctAnswer: 'room' },
+              { id: 'l4-q10', type: QuestionType.FillBlank, prompt: 'She says "Put your _______ here!"', wordBank: ['room', 'bag', 'down', 'show', 'book', 'looks'], correctAnswer: 'bag' },
+              { id: 'l4-q11', type: QuestionType.FillBlank, prompt: 'She says "Sit _______!"', wordBank: ['room', 'bag', 'down', 'show', 'book', 'looks'], correctAnswer: 'down' },
+              { id: 'l4-q12', type: QuestionType.FillBlank, prompt: 'I want to _______ her my book.', wordBank: ['room', 'bag', 'down', 'show', 'book', 'looks'], correctAnswer: 'show' },
+              { id: 'l4-q13', type: QuestionType.FillBlank, prompt: 'She _______.', wordBank: ['room', 'bag', 'down', 'show', 'book', 'looks'], correctAnswer: 'looks' },
+            ]
+          },
+          {
+            id: 'l4-s4',
+            title: 'Task 4: Match question and answer',
+            questions: [
+              { id: 'l4-q14', type: QuestionType.Matching, prompt: 'Who says "Go to your room"?', correctAnswer: 'My mother.' },
+              { id: 'l4-q15', type: QuestionType.Matching, prompt: 'What do you put?', correctAnswer: 'I put my bag.' },
+              { id: 'l4-q16', type: QuestionType.Matching, prompt: 'What do you want to show?', correctAnswer: 'I want to show my book.' },
+              { id: 'l4-q17', type: QuestionType.Matching, prompt: 'Does she look?', correctAnswer: 'Yes, she does.' },
+            ]
+          },
+          {
+            id: 'l4-s5',
+            title: 'Task 5: Order the story',
+            questions: [
+              { 
+                id: 'l4-q18', 
+                type: QuestionType.Ordering, 
+                prompt: 'Arrange the story:', 
+                orderingItems: ['I want to show her my book.', 'My mother says "Go to your room!"', 'She says "Sit down!"', 'She says "Put your bag here!"', 'She looks.', 'I say "Look!"'], 
+                correctAnswer: ['My mother says "Go to your room!"', 'She says "Put your bag here!"', 'She says "Sit down!"', 'I want to show her my book.', 'I say "Look!"', 'She looks.'] 
+              },
+            ]
+          },
+          {
+            id: 'l4-s6',
+            title: 'Task 6: Build the sentence (Translation)',
+            questions: [
+              { id: 'l4-q19', type: QuestionType.SentenceBuilder, prompt: 'Моя мама говорит "Иди в свою комнату!"', correctAnswer: 'My mother says "Go to your room!"' },
+              { id: 'l4-q20', type: QuestionType.SentenceBuilder, prompt: 'Положи свою сумку здесь!', correctAnswer: 'Put your bag here!' },
+              { id: 'l4-q21', type: QuestionType.SentenceBuilder, prompt: 'Сядь!', correctAnswer: 'Sit down!' },
+              { id: 'l4-q22', type: QuestionType.SentenceBuilder, prompt: 'Я хочу показать ей мою книгу.', correctAnswer: 'I want to show her my book.' },
+              { id: 'l4-q23', type: QuestionType.SentenceBuilder, prompt: 'Я говорю "Смотри!"', correctAnswer: 'I say "Look!"' },
+              { id: 'l4-q24', type: QuestionType.SentenceBuilder, prompt: 'Она смотрит.', correctAnswer: 'She looks.' },
+            ]
+          }
+        ]
+      }
+    ];
+
+    // --- Subcomponents ---
+
+    // 1. Audio Button
+    const AudioButton = ({ text }) => {
+      const speak = () => {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.85; 
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+      };
+
+      return (
+        <button 
+          onClick={speak}
+          className="p-5 rounded-full bg-primary-600/20 text-primary-400 hover:bg-primary-600/40 transition-colors border-4 border-primary-500/30"
+          title="Listen"
+        >
+          <Volume2 size={48} />
+        </button>
+      );
+    };
+
+    // 2. Ordering Component
+    const OrderingQuestion = ({ question, value, onChange, isCorrect }) => {
+      const [available, setAvailable] = useState([]);
+      
+      useEffect(() => {
+        if (question.orderingItems) {
+          const used = new Set(value);
+          setAvailable(question.orderingItems.filter(item => !used.has(item)));
+        }
+      }, [question, value]);
+
+      const addToSequence = (item) => {
+        onChange([...value, item]);
+      };
+
+      const removeFromSequence = (index) => {
+        const newValue = [...value];
+        newValue.splice(index, 1);
+        onChange(newValue);
+      };
+
+      return (
+        <div className="space-y-8">
+          <div className={`min-h-[140px] p-8 rounded-3xl border-4 ${
+            isCorrect === true ? 'border-green-500 bg-green-500/10' : 
+            isCorrect === false ? 'border-red-500 bg-red-500/10' : 
+            'border-white/10 bg-black/20'
+          }`}>
+            {value.length === 0 && <span className="text-slate-400 text-3xl italic">Tap items below to build order...</span>}
+            <div className="flex flex-col gap-6">
+              {value.map((item, idx) => (
+                <div key={idx} className="flex items-center gap-6 animate-in fade-in slide-in-from-bottom-2">
+                  <span className="font-bold text-primary-400 w-12 text-4xl">{idx + 1}.</span>
+                  <button 
+                    onClick={() => removeFromSequence(idx)}
+                    disabled={isCorrect !== null}
+                    className="flex-1 text-left p-6 glass-panel rounded-2xl hover:bg-red-500/20 hover:border-red-500/50 transition-all text-3xl font-medium"
+                  >
+                    {item}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {available.length > 0 && isCorrect === null && (
+            <div className="grid grid-cols-1 gap-6">
+              {available.map((item, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => addToSequence(item)}
+                  className="text-left p-6 glass-panel rounded-2xl hover:border-primary-400 hover:shadow-[0_0_20px_rgba(56,189,248,0.3)] transition-all text-3xl font-medium"
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // 3. Fill In Blank
+    const FillBlankQuestion = ({ question, value, onChange, isCorrect }) => {
+      const parts = question.prompt.split('_______');
+
+      return (
+        <div className="space-y-8">
+          <div className="text-4xl md:text-5xl leading-loose font-medium">
+            {parts[0]}
+            <span className={`inline-block min-w-[180px] border-b-4 px-4 mx-3 font-bold text-center ${
+              isCorrect === true ? 'border-green-400 text-green-400' : 
+              isCorrect === false ? 'border-red-400 text-red-400' : 
+              'border-primary-400 text-primary-300'
+            }`}>
+              {value || "?"}
+            </span>
+            {parts[1]}
+          </div>
+          
+          {isCorrect === null && question.wordBank && (
+            <div className="flex flex-wrap gap-6 mt-8">
+              {question.wordBank.map((word, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => onChange(word)}
+                  className={`px-8 py-4 rounded-full text-3xl font-bold transition-all shadow-lg ${
+                    value === word 
+                      ? 'bg-primary-500 text-white ring-4 ring-white' 
+                      : 'bg-slate-700 text-slate-200 hover:bg-primary-600 hover:text-white'
+                  }`}
+                >
+                  {word}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // 4. Matching Question
+    const MatchingQuestion = ({ question, allAnswers, value, onChange, isCorrect }) => {
+      return (
+        <div className="space-y-8">
+          <p className="text-4xl font-medium text-slate-200 mb-8">{question.prompt}</p>
+          
+          <div className="grid grid-cols-1 gap-6">
+            {allAnswers.map((answer, idx) => (
+              <button
+                key={idx}
+                onClick={() => onChange(answer)}
+                disabled={isCorrect !== null}
+                className={`p-8 rounded-3xl text-left border-4 transition-all text-3xl font-medium ${
+                  value === answer 
+                    ? 'border-primary-400 bg-primary-500/20 text-white shadow-[0_0_25px_rgba(14,165,233,0.5)]'
+                    : 'border-white/5 bg-white/5 text-slate-300 hover:bg-white/10 hover:border-white/20'
+                } ${
+                  isCorrect !== null && value === answer && isCorrect
+                    ? '!border-green-500 !bg-green-500/20'
+                    : isCorrect !== null && value === answer && !isCorrect
+                    ? '!border-red-500 !bg-red-500/20' 
+                    : ''
+                }`}
+              >
+                {answer}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    // 5. Sentence Builder
+    const SentenceBuilder = ({ question, value, onChange, isCorrect }) => {
+      const [wordPool, setWordPool] = useState([]);
+      const [currentWords, setCurrentWords] = useState([]);
+
+      useEffect(() => {
+        if (value) {
+          setCurrentWords(value.split(' ').filter(Boolean));
+        } else {
+          setCurrentWords([]);
+        }
+      }, [value]);
+
+      useEffect(() => {
+        const words = question.correctAnswer.split(' ');
+        const shuffled = [...words].sort(() => Math.random() - 0.5);
+        setWordPool(shuffled);
+      }, [question.correctAnswer]);
+
+      const handleWordClick = (word) => {
+        if (isCorrect !== null) return;
+        const newWords = [...currentWords, word];
+        onChange(newWords.join(' '));
+      };
+
+      const handleRemoveWord = (index) => {
+        if (isCorrect !== null) return;
+        const newWords = [...currentWords];
+        newWords.splice(index, 1);
+        onChange(newWords.join(' '));
+      };
+
+      const getAvailablePool = () => {
+        const counts = new Map();
+        wordPool.forEach(w => counts.set(w, (counts.get(w) || 0) + 1));
+        currentWords.forEach(w => counts.set(w, (counts.get(w) || 0) - 1));
+        return wordPool.map(w => {
+          const c = counts.get(w) || 0;
+          if (c > 0) {
+            counts.set(w, c - 1);
+            return { word: w, available: true };
+          }
+          return { word: w, available: false };
+        });
+      };
+
+      const poolWithStatus = getAvailablePool();
+
+      return (
+        <div className="space-y-8">
+          {/* Target Area */}
+          <div className={`min-h-[120px] p-8 rounded-3xl border-4 flex flex-wrap gap-4 items-center ${
+            isCorrect === true ? 'border-green-500 bg-green-500/10' : 
+            isCorrect === false ? 'border-red-500 bg-red-500/10' : 
+            'border-white/20 bg-black/20'
+          }`}>
+            {currentWords.length === 0 && <span className="text-slate-500 italic text-3xl">Click words to build sentence...</span>}
+            {currentWords.map((word, idx) => (
+              <button
+                key={idx}
+                onClick={() => handleRemoveWord(idx)}
+                className="px-6 py-3 bg-white text-slate-900 rounded-2xl font-bold shadow-sm hover:bg-red-100 text-3xl"
+              >
+                {word}
+              </button>
+            ))}
+          </div>
+
+          {/* Source Pool */}
+          <div className="flex flex-wrap gap-4">
+            {poolWithStatus.map((item, idx) => (
+              <button
+                key={idx}
+                onClick={() => item.available && handleWordClick(item.word)}
+                disabled={!item.available || isCorrect !== null}
+                className={`px-8 py-4 rounded-2xl text-3xl font-bold transition-all border-4 ${
+                  item.available 
+                    ? 'bg-slate-700/50 border-slate-600 text-slate-100 hover:bg-primary-600 hover:border-primary-500 hover:shadow-lg hover:-translate-y-1' 
+                    : 'opacity-30 cursor-not-allowed bg-transparent border-transparent text-slate-600'
+                }`}
+              >
+                {item.word}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    };
+
+    // --- Main App Component ---
+    const App = () => {
+      const [currentLessonId, setCurrentLessonId] = useState(null);
+      const [answers, setAnswers] = useState({});
+      const [validationResults, setValidationResults] = useState({});
+      const [hasChecked, setHasChecked] = useState(false);
+
+      // Load progress
+      useEffect(() => {
+        const saved = localStorage.getItem('english_steps_progress');
+        if (saved) {
+          try {
+            setAnswers(JSON.parse(saved));
+          } catch (e) { console.error(e); }
+        }
+      }, []);
+
+      const saveProgress = () => {
+        localStorage.setItem('english_steps_progress', JSON.stringify(answers));
+        alert("Progress saved!");
+      };
+
+      const resetAll = () => {
+        if (confirm("Reset all progress?")) {
+          setAnswers({});
+          setValidationResults({});
+          setHasChecked(false);
+          localStorage.removeItem('english_steps_progress');
+        }
+      };
+
+      const handleAnswerChange = (questionId, value) => {
+        if (hasChecked) {
+          const newValidations = { ...validationResults };
+          delete newValidations[questionId];
+          setValidationResults(newValidations);
+        }
+        setAnswers(prev => ({ ...prev, [questionId]: value }));
+      };
+
+      const checkAnswers = () => {
+        const currentLesson = LESSONS.find(l => l.id === currentLessonId);
+        if (!currentLesson) return;
+
+        const newResults = {};
+        
+        currentLesson.sections.forEach(section => {
+          section.questions.forEach(q => {
+            const userAns = answers[q.id];
+            let isCorrect = false;
+
+            if (!userAns) {
+              isCorrect = false;
+            } else if (q.type === QuestionType.Ordering) {
+              if (Array.isArray(userAns) && Array.isArray(q.correctAnswer)) {
+                isCorrect = JSON.stringify(userAns) === JSON.stringify(q.correctAnswer);
+              }
+            } else {
+              // Normalization
+              const normUser = String(userAns).trim().toLowerCase().replace(/[.,!?'"]/g, '');
+              const normCorrect = String(q.correctAnswer).trim().toLowerCase().replace(/[.,!?'"]/g, '');
+              isCorrect = normUser === normCorrect;
+            }
+            
+            newResults[q.id] = isCorrect;
+          });
+        });
+
+        setValidationResults(newResults);
+        setHasChecked(true);
+        
+        setTimeout(() => {
+           window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }, 100);
+      };
+
+      const clearErrors = () => {
+        const newAnswers = { ...answers };
+        const currentLesson = LESSONS.find(l => l.id === currentLessonId);
+        if (currentLesson) {
+          currentLesson.sections.forEach(s => {
+            s.questions.forEach(q => {
+               if (validationResults[q.id] === false) {
+                 delete newAnswers[q.id];
+               }
+            });
+          });
+        }
+        setAnswers(newAnswers);
+        setValidationResults({});
+        setHasChecked(false);
+      };
+
+      const currentLesson = LESSONS.find(l => l.id === currentLessonId);
+
+      // --- Home Screen ---
+      if (!currentLesson) {
+        return (
+          <div className="min-h-screen p-8 font-sans">
+            <header className="max-w-6xl mx-auto mb-20 text-center pt-20">
+              <h1 className="text-8xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-neon-purple mb-10 tracking-tight drop-shadow-lg leading-tight">
+                English Steps
+              </h1>
+              <p className="text-4xl text-slate-400">Master English with Interactive Stories</p>
+            </header>
+
+            <div className="max-w-6xl mx-auto grid gap-12 md:grid-cols-2">
+              {LESSONS.map((lesson) => {
+                 const totalQ = lesson.sections.reduce((acc, s) => acc + s.questions.length, 0);
+                 const answeredQ = lesson.sections.reduce((acc, s) => acc + s.questions.reduce((qa, q) => qa + (answers[q.id] ? 1 : 0), 0), 0);
+                 const percent = Math.round((answeredQ / totalQ) * 100);
+
+                 return (
+                  <button 
+                    key={lesson.id}
+                    onClick={() => {
+                      setCurrentLessonId(lesson.id);
+                      setHasChecked(false);
+                      setValidationResults({});
+                    }}
+                    className="glass-panel p-12 rounded-[2.5rem] transition-all text-left group hover:glass-panel-active hover:scale-[1.01] duration-300"
+                  >
+                    <div className="flex justify-between items-start mb-10">
+                      <div className="p-8 bg-primary-500/20 text-primary-400 rounded-3xl group-hover:scale-110 transition-transform shadow-[0_0_25px_rgba(14,165,233,0.3)]">
+                        <BookOpen size={64} />
+                      </div>
+                      {percent > 0 && (
+                        <span className="text-2xl font-bold px-6 py-3 bg-primary-900/50 border border-primary-500/30 rounded-full text-primary-300">
+                          {percent}% Done
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="text-5xl font-bold text-slate-100 mb-6">{lesson.title}</h2>
+                    <p className="text-slate-400 text-3xl line-clamp-2 leading-relaxed">{lesson.text}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="max-w-6xl mx-auto mt-24 flex justify-center gap-4">
+               <button onClick={resetAll} className="text-slate-500 hover:text-red-400 text-2xl underline transition-colors p-6">
+                 Reset All Progress
+               </button>
+            </div>
+          </div>
+        );
+      }
+
+      // --- Lesson View ---
+      return (
+        <div className="min-h-screen pb-48 font-sans">
+          {/* Navbar */}
+          <div className="sticky top-0 z-50 bg-dark-900/90 backdrop-blur-xl border-b border-white/5 px-8 py-8">
+            <div className="max-w-6xl mx-auto flex items-center justify-between">
+              <button 
+                onClick={() => setCurrentLessonId(null)}
+                className="flex items-center gap-4 text-slate-300 hover:text-white font-bold text-3xl transition-colors"
+              >
+                <ChevronLeft size={40} />
+                Back
+              </button>
+              <div className="flex items-center gap-4">
+                 <button onClick={saveProgress} className="p-5 text-primary-400 hover:bg-white/5 rounded-full transition-colors" title="Save">
+                   <Save size={40} />
+                 </button>
+              </div>
+            </div>
+          </div>
+
+          <main className="max-w-5xl mx-auto p-4 md:p-8 space-y-20">
+            {/* Main Text Section */}
+            <section className="glass-panel rounded-[3rem] p-12 md:p-16 shadow-2xl relative overflow-hidden">
+               {/* Decorative sheen */}
+               <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-br from-white/5 to-transparent pointer-events-none"></div>
+               
+               <div className="flex justify-between items-start mb-12 relative z-10 gap-8">
+                 <h1 className="text-6xl md:text-7xl font-extrabold text-white leading-tight">{currentLesson.title}</h1>
+                 <AudioButton text={currentLesson.text} />
+               </div>
+               
+               <div className="relative z-10">
+                 <p className="text-4xl md:text-5xl leading-relaxed font-medium text-slate-200">
+                   {currentLesson.text}
+                 </p>
+               </div>
+            </section>
+
+            {/* Exercises */}
+            {currentLesson.sections.map((section) => (
+              <section key={section.id} className="space-y-12">
+                <h2 className="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 border-l-8 border-primary-500 pl-8 mt-20">
+                  {section.title}
+                </h2>
+                
+                <div className="grid gap-12">
+                  {section.questions.map((q) => {
+                    const userVal = answers[q.id] || (q.type === QuestionType.Ordering ? [] : "");
+                    const isCorrect = hasChecked ? validationResults[q.id] : null;
+
+                    // For Matching
+                    const sectionAnswers = section.questions
+                      .filter(sq => sq.type === QuestionType.Matching)
+                      .map(sq => sq.correctAnswer);
+
+                    return (
+                      <div key={q.id} className={`glass-panel rounded-[2.5rem] p-10 border-4 transition-all duration-300 ${
+                        isCorrect === true ? 'border-green-500/50 bg-green-500/5' : 
+                        isCorrect === false ? 'border-red-500/50 bg-red-500/5' : 
+                        'border-white/5 hover:border-white/10'
+                      }`}>
+                        <div className="flex justify-between items-start gap-8 mb-10">
+                          <div className="flex-1">
+                            {q.type !== QuestionType.FillBlank && q.type !== QuestionType.SentenceBuilder && q.type !== QuestionType.Matching && (
+                               <p className="font-semibold text-4xl text-slate-100 mb-8 leading-snug">{q.prompt}</p>
+                            )}
+                            {q.type === QuestionType.SentenceBuilder && (
+                               <p className="font-semibold text-4xl text-slate-300 mb-8 leading-snug">{q.prompt}</p>
+                            )}
+                          </div>
+                          {isCorrect === true && <CheckCircle2 className="text-green-400 shrink-0 drop-shadow-glow" size={48} />}
+                          {isCorrect === false && <XCircle className="text-red-400 shrink-0 drop-shadow-glow" size={48} />}
+                        </div>
+
+                        {/* Question Body */}
+                        {q.type === QuestionType.TrueFalse && (
+                           <div className="flex gap-8">
+                             {['True', 'False'].map(opt => (
+                               <label key={opt} className={`flex-1 flex items-center justify-center p-8 rounded-3xl border-4 cursor-pointer transition-all text-4xl ${
+                                 userVal === opt 
+                                  ? 'bg-primary-600 text-white border-primary-400 shadow-[0_0_25px_rgba(14,165,233,0.4)]' 
+                                  : 'bg-white/5 text-slate-300 border-transparent hover:bg-white/10'
+                               }`}>
+                                 <input 
+                                   type="radio" 
+                                   name={q.id} 
+                                   value={opt} 
+                                   checked={userVal === opt}
+                                   onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                                   className="hidden" 
+                                 />
+                                 <span className="font-bold">{opt}</span>
+                               </label>
+                             ))}
+                           </div>
+                        )}
+
+                        {q.type === QuestionType.MultipleChoice && q.options && (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            {q.options.map((opt, idx) => (
+                               <label key={idx} className={`flex items-center p-8 rounded-3xl border-4 cursor-pointer transition-all ${
+                                userVal === opt 
+                                 ? 'bg-primary-500/20 border-primary-400 text-white' 
+                                 : 'bg-white/5 border-transparent text-slate-300 hover:bg-white/10'
+                              }`}>
+                                 <div className={`w-10 h-10 rounded-full border-4 flex items-center justify-center mr-8 shrink-0 ${
+                                   userVal === opt ? 'border-primary-400' : 'border-slate-500'
+                                 }`}>
+                                   {userVal === opt && <div className="w-5 h-5 rounded-full bg-primary-400 shadow-[0_0_20px_rgba(56,189,248,0.8)]" />}
+                                 </div>
+                                 <input 
+                                   type="radio" 
+                                   name={q.id} 
+                                   value={opt} 
+                                   checked={userVal === opt}
+                                   onChange={(e) => handleAnswerChange(q.id, e.target.value)}
+                                   className="hidden" 
+                                 />
+                                 <span className="text-3xl font-medium leading-normal">{opt}</span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
+
+                        {q.type === QuestionType.FillBlank && (
+                          <FillBlankQuestion 
+                            question={q} 
+                            value={userVal} 
+                            onChange={(val) => handleAnswerChange(q.id, val)}
+                            isCorrect={isCorrect}
+                          />
+                        )}
+
+                        {q.type === QuestionType.Matching && (
+                          <MatchingQuestion 
+                            question={q}
+                            allAnswers={sectionAnswers}
+                            value={userVal}
+                            onChange={(val) => handleAnswerChange(q.id, val)}
+                            isCorrect={isCorrect}
+                          />
+                        )}
+
+                        {q.type === QuestionType.SentenceBuilder && (
+                          <SentenceBuilder
+                            question={q}
+                            value={userVal}
+                            onChange={(val) => handleAnswerChange(q.id, val)}
+                            isCorrect={isCorrect}
+                          />
+                        )}
+
+                        {q.type === QuestionType.Ordering && (
+                          <OrderingQuestion 
+                            question={q}
+                            value={userVal}
+                            onChange={(val) => handleAnswerChange(q.id, val)}
+                            isCorrect={isCorrect}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+
+            {/* Floating Action Bar */}
+            <div className="fixed bottom-0 left-0 right-0 bg-dark-900/95 backdrop-blur-xl border-t border-white/10 p-8 shadow-[0_-4px_40px_rgba(0,0,0,0.7)] z-50">
+               <div className="max-w-6xl mx-auto flex gap-8">
+                 {!hasChecked ? (
+                   <button 
+                    onClick={checkAnswers}
+                    className="flex-1 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white font-bold text-3xl py-6 px-12 rounded-3xl shadow-[0_0_40px_rgba(14,165,233,0.4)] transition-all active:scale-[0.98] flex items-center justify-center gap-6"
+                   >
+                     <CheckCircle2 size={48} /> Check Answers
+                   </button>
+                 ) : (
+                   <div className="flex-1 flex gap-8">
+                     <button 
+                      onClick={clearErrors}
+                      className="flex-1 bg-gradient-to-r from-neon-purple to-purple-600 hover:from-purple-400 hover:to-purple-500 text-white font-bold text-3xl py-6 px-12 rounded-3xl shadow-[0_0_40px_rgba(192,132,252,0.4)] transition-all active:scale-[0.98] flex items-center justify-center gap-6"
+                     >
+                       <RotateCcw size={48} /> Fix Errors
+                     </button>
+                     <button 
+                      onClick={() => setCurrentLessonId(null)}
+                      className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-3xl py-6 px-12 rounded-3xl transition-all flex items-center justify-center gap-6 border border-white/10"
+                     >
+                       Menu
+                     </button>
+                   </div>
+                 )}
+               </div>
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
